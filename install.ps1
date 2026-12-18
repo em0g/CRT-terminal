@@ -22,7 +22,8 @@ $src = Join-Path $PSScriptRoot 'src'
 $fragment = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\CRT-terminal'
 
 # cool-retro-term's profiles: the shader with the profile's values (in src), the font and its size
-# in points. Opacity: cool-retro-term's window opacity, which needs the profile's opacity below 100.
+# in points. SeeThrough: the profile is slightly transparent in cool-retro-term (CRT_WINDOW_OPACITY in
+# its shader), which needs the profile's opacity at 0 in Windows Terminal (see below).
 $profiles = @(
     @{ Name = 'Default Amber';    Shader = 'crt-default-amber.hlsl';    Face = 'Terminess Nerd Font Mono';      Font = 'terminus\TerminessNerdFontMono-Regular.ttf';             Size = 18 }
     @{ Name = 'Monochrome Green'; Shader = 'crt-monochrome-green.hlsl'; Face = 'DepartureMono Nerd Font Mono';  Font = 'departure-mono\DepartureMonoNerdFontMono-Regular.otf';   Size = 16.5 }
@@ -33,8 +34,8 @@ $profiles = @(
     @{ Name = 'Atari 400';        Shader = 'crt-atari-400.hlsl';        Face = 'Atari Classic Chunky';          Font = 'atari-400-800\AtariClassic-Regular.ttf';                 Size = 18 }
     @{ Name = 'IBM VGA 8x16';     Shader = 'crt-ibm-vga-8x16.hlsl';     Face = 'PxPlus IBM VGA 8x16';           Font = 'oldschool-pc-fonts\PxPlus_IBM_VGA_8x16.ttf';            Size = 18 }
     @{ Name = 'IBM 3278 Reborn';  Shader = 'crt-ibm-3278-reborn.hlsl';  Face = '3270 Nerd Font Mono';           Font = 'ibm-3278\3270NerdFontMono-Regular.ttf';                 Size = 18 }
-    @{ Name = 'Neon Cyan';        Shader = 'crt-neon-cyan.hlsl';        Face = 'IosevkaTerm Nerd Font Mono';    Font = 'iosevka\IosevkaTermNerdFontMono-Regular.ttf';           Size = 18; Opacity = 94 }
-    @{ Name = 'Ghost Terminal';   Shader = 'crt-ghost-terminal.hlsl';   Face = 'JetBrainsMono Nerd Font Mono';  Font = 'jetbrains-mono\JetBrainsMonoNerdFontMono-Regular.ttf';  Size = 18; Opacity = 91 }
+    @{ Name = 'Neon Cyan';        Shader = 'crt-neon-cyan.hlsl';        Face = 'IosevkaTerm Nerd Font Mono';    Font = 'iosevka\IosevkaTermNerdFontMono-Regular.ttf';           Size = 18; SeeThrough = $true }
+    @{ Name = 'Ghost Terminal';   Shader = 'crt-ghost-terminal.hlsl';   Face = 'JetBrainsMono Nerd Font Mono';  Font = 'jetbrains-mono\JetBrainsMonoNerdFontMono-Regular.ttf';  Size = 18; SeeThrough = $true }
     @{ Name = 'Plasma';           Shader = 'crt-plasma.hlsl';           Face = 'FiraCode Nerd Font Mono';       Font = 'fira-code\FiraCodeNerdFontMono-Regular.ttf';            Size = 18 }
     @{ Name = 'Boring';           Shader = 'crt-boring.hlsl';           Face = 'JetBrainsMono Nerd Font Mono';  Font = 'jetbrains-mono\JetBrainsMonoNerdFontMono-Regular.ttf';  Size = 18 }
     @{ Name = 'E-Ink';            Shader = 'crt-e-ink.hlsl';            Face = 'Hack Nerd Font Mono';           Font = 'hack\HackNerdFontMono-Regular.ttf';                     Size = 18 }
@@ -123,7 +124,10 @@ $json = [ordered]@{
             padding = '0'
             cursorShape = 'filledBox'
             scrollbarState = 'hidden'
-            opacity = if ($p.Opacity) { $p.Opacity } else { 100 }
+            # Windows Terminal paints its own background layer at the profile's opacity under the
+            # shader's picture, and only what both let through shows. At 0 that layer is clear and the
+            # window stays transparent, so the shader's alpha alone decides how much shows through.
+            opacity = if ($p.SeeThrough) { 0 } else { 100 }
             useAcrylic = $false
             'experimental.pixelShaderPath' = $p.Shader
         }

@@ -92,7 +92,8 @@ cbuffer PixelShaderSettings {
 #define CRT_MARGIN 0.3
 #endif
 // cool-retro-term makes the whole screen this transparent, from 0.7 (at 0) to 1. Windows Terminal
-// shows it only with the profile's opacity below 100.
+// shows it as it is only with the profile's opacity at 0, which install.ps1 sets for these profiles:
+// with any other value below 100, its own background layer under the shader lets less through.
 #ifndef CRT_WINDOW_OPACITY
 #define CRT_WINDOW_OPACITY 1.0
 #endif
