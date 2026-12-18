@@ -80,14 +80,28 @@ cbuffer PixelShaderSettings {
 #ifndef CRT_FRAME_SHININESS
 #define CRT_FRAME_SHININESS 0.3
 #endif
-// 0 none, 1 scanlines, 2 pixels, 3 sub-pixels
+// 0 none, 1 scanlines, 2 pixels, 3 sub-pixels, 4 modern (none: for fonts drawn at full resolution)
 #ifndef CRT_RASTERIZATION
 #define CRT_RASTERIZATION 0
+#endif
+// The space between the text and the edge of the glass. Windows Terminal puts its own padding
+// outside the shader, so the shader makes the space by drawing the terminal a little smaller: the
+// mouse then lands a little off near the edges, by up to the margin (about 17 logical pixels at
+// 0.3). 0 keeps the mouse exact, but puts the text against the frame.
+#ifndef CRT_MARGIN
+#define CRT_MARGIN 0.3
+#endif
+// cool-retro-term makes the whole screen this transparent, from 0.7 (at 0) to 1. Windows Terminal
+// shows it only with the profile's opacity below 100.
+#ifndef CRT_WINDOW_OPACITY
+#define CRT_WINDOW_OPACITY 1.0
 #endif
 
 // ---- settings of CRT-terminal itself ----
 // The size of one pixel of the emulated screen, in Windows' logical pixels: sets the scale of the
-// scanlines and of the glowing line. cool-retro-term's low-resolution fonts use about 2.
+// scanlines and of the glowing line. For a pixel font it is the size of one of the font's pixels:
+// the font size in pixels (points * 4/3) divided by the font's height in pixels, as 24 / 8 = 3 for
+// an 8-pixel font at 18 points. For other fonts, 1.
 #ifndef CRT_VIRTUAL_PIXEL
 #define CRT_VIRTUAL_PIXEL 2.0
 #endif
@@ -99,13 +113,6 @@ cbuffer PixelShaderSettings {
 #endif
 #ifndef CRT_BLOOM_SAMPLES
 #define CRT_BLOOM_SAMPLES 12
-#endif
-// Space between the text and the edge of the glass, as a share of each side, as cool-retro-term's
-// margin. Windows Terminal puts its own padding outside the shader, so the shader makes the space
-// by drawing the terminal a little smaller; the mouse then lands a little off near the edges
-// (by up to this share of the window). 0 keeps the mouse exact but puts the text against the frame.
-#ifndef CRT_MARGIN
-#define CRT_MARGIN 0.02
 #endif
 // 1: the noise, flickering, horizontal sync, jitter and glowing line move, and Windows Terminal
 // draws the window at the screen's refresh rate all the time. 0: a still picture (the noise
@@ -138,8 +145,11 @@ float4 noiseSource(float2 uv) {
     return frac((p4.xxyz + p4.yzzw) * p4.zywx);
 }
 
+// The margin, as a share of the width and the height; main() sets it.
+static float2 gMargin;
+
 // The terminal as Windows Terminal drew it, with the margin around it; black outside.
-float2 terminalCoords(float2 uv) { return (uv - 0.5) * (1.0 + 2.0 * CRT_MARGIN) + 0.5; }
+float2 terminalCoords(float2 uv) { return (uv - 0.5) * (1.0 + 2.0 * gMargin) + 0.5; }
 float insideTerminal(float2 t) { float2 s = step(0.0, t) * step(t, 1.0); return s.x * s.y; }
 
 float3 terminalAt(float2 uv) {
@@ -151,7 +161,7 @@ float3 terminalAt(float2 uv) {
 // on a spiral, turned a little at every pixel so that the few samples read as grain, not as copies.
 // rgb: the blurred picture; a: how much of the blurred area is lit.
 float4 bloomAt(float2 uv, float2 pixel, float2 uvPerLogicalPixel) {
-    float2 radius = CRT_BLOOM_RADIUS * uvPerLogicalPixel * (1.0 + 2.0 * CRT_MARGIN);
+    float2 radius = CRT_BLOOM_RADIUS * uvPerLogicalPixel * (1.0 + 2.0 * gMargin);
     float2 center = terminalCoords(uv);
     float turn = rand2(pixel) * 6.2831853;
     float c0 = cos(turn), s0 = sin(turn);
@@ -263,7 +273,7 @@ float4 framePass(float2 staticCoords, float2 viewportSize, float curvature, floa
 
 // terminal_dynamic.frag
 float3 applyRasterization(float2 screenCoords, float3 texel, float2 virtualRes, float intensity) {
-#if CRT_RASTERIZATION == 0
+#if CRT_RASTERIZATION == 0 || CRT_RASTERIZATION == 4
     return texel;
 #else
     if (intensity <= 0.0) return texel;
@@ -320,6 +330,10 @@ float4 main(float4 pos : SV_POSITION, float2 tex : TEXCOORD) : SV_TARGET
     float2 uvPerLogicalPixel = 1.0 / viewportSize;
     float2 virtualRes = viewportSize / CRT_VIRTUAL_PIXEL;
 
+    // ApplicationSettings.qml: the margin in logical pixels, with room for the rounded corners
+    float marginPixels = lerp(1.0, 40.0, CRT_MARGIN) + (1.0 - 0.70710678) * lerp(4.0, 120.0, CRT_SCREEN_RADIUS);
+    gMargin = marginPixels / viewportSize;
+
     // Geometry.cs / TerminalContainer.qml: the curvature and frame keep their look at any window size
     float normalizedWindowScale = 1024.0 / (0.5 * viewportSize.x + 0.5 * viewportSize.y);
     float curvature = CRT_SCREEN_CURVATURE * 0.6 * normalizedWindowScale;
@@ -367,10 +381,14 @@ float4 main(float4 pos : SV_POSITION, float2 tex : TEXCOORD) : SV_TARGET
 
     float3 txtColor = staticPass(txtCoords, pos.xy, curvature, frameSize, bloom, uvPerLogicalPixel) * bloomScale;
     txtColor += color;
+    // cool-retro-term's virtual screen includes the margin; here the scanlines follow the terminal's
+    // own pixels, so that they line up with the rows of a pixel font
     float density = CRT_VIRTUAL_PIXEL * max(Scale, 0.01);
-    txtColor = applyRasterization(staticCoords, txtColor, virtualRes, smoothstep(2.0, 4.0, density));
+    txtColor = applyRasterization(terminalCoords(staticCoords), txtColor, virtualRes, smoothstep(2.0, 4.0, density));
 
     float3 finalColor = convertWithChroma(txtColor) * brightness;
     finalColor = lerp(finalColor, frame.rgb, frame.a);
-    return float4(finalColor, 1.0);
+    // TerminalContainer.qml; Windows Terminal takes the color premultiplied by the alpha
+    float alpha = CRT_WINDOW_OPACITY * 0.3 + 0.7;
+    return float4(finalColor * alpha, alpha);
 }

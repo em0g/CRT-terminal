@@ -2,6 +2,7 @@
 // The values are the profile's own, from cool-retro-term's ApplicationSettings.qml.
 // Copyright (c) 2013-2026 Filippo Scognamiglio, GPL-3.0-or-later.
 //
+// The font: Terminess Nerd Font Mono, 18 points (install.ps1 sets it in the profile).
 // Windows Terminal reloads this shader when the file changes, so the values can be tuned live.
 
 #define CRT_FONT_COLOR        float3(1.000, 0.506, 0.000)   // #ff8100
@@ -24,5 +25,10 @@
 #define CRT_FRAME_SIZE        0.1
 #define CRT_FRAME_SHININESS   0.3
 #define CRT_RASTERIZATION     0
+#define CRT_MARGIN            0.3
+#define CRT_WINDOW_OPACITY    1.0
+
+// CRT-terminal's own: see crt-core.hlsli
+#define CRT_VIRTUAL_PIXEL     2.0   // 24 pixels / the font's 12
 
 #include "crt-core.hlsli"
