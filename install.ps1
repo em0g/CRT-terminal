@@ -1,5 +1,6 @@
 # Installs CRT-terminal for the current user: Windows Terminal profiles with the look of
-# cool-retro-term's profiles, their color scheme, and their fonts. Nothing needs administrator rights.
+# cool-retro-term's profiles, their color scheme, their fonts, and CRT-terminal Settings when it is
+# there. Nothing needs administrator rights.
 #
 #   .\install.ps1           the profiles as in cool-retro-term, with noise, flickering and the rest
 #   .\install.ps1 -Still    the same profiles standing still: Windows Terminal then draws only when
@@ -9,42 +10,80 @@
 # What it does:
 #  - copies the shaders and the icon into Windows Terminal's fragment folder,
 #      %LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\CRT-terminal
+#    A profile changed with CRT-terminal Settings keeps its values, and the profiles made with it
+#    stay.
 #  - writes crt-terminal.json there: the profiles, named "CRT-terminal (<profile>)", and the color
 #    scheme "CRT-terminal" (Windows Terminal reads fragments by itself; settings.json is not touched)
 #  - installs the fonts the profiles use for the current user, those that are not installed, and
 #    notes them in installed-fonts.txt there, for uninstall.ps1
+#  - copies CRT-terminal Settings (CRT-terminal-Settings.exe, in the release zip) to
+#    %LOCALAPPDATA%\Programs\CRT-terminal and adds it to the Start menu
 #
 # Windows Terminal shows the profiles in its dropdown the next time it starts.
 # .\uninstall.ps1 takes it all away again.
 param([switch]$Still)
 $ErrorActionPreference = 'Stop'
+if (Get-Process -Name 'CRT-terminal-Settings' -ErrorAction SilentlyContinue) {
+    throw 'CRT-terminal Settings is open: close it, and run install.ps1 again.'
+}
 $src = Join-Path $PSScriptRoot 'src'
 $fragment = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\CRT-terminal'
+# the first line of a profile's file that CRT-terminal Settings wrote
+$editedMark = '// Edited with CRT-terminal Settings.'
 
-# cool-retro-term's profiles: the shader with the profile's values (in src), the font and its size
-# in points. SeeThrough: the profile is slightly transparent in cool-retro-term (CRT_WINDOW_OPACITY in
-# its shader), which needs the profile's opacity at 0 in Windows Terminal (see below).
-$profiles = @(
-    @{ Name = 'Default Amber';    Shader = 'crt-default-amber.hlsl';    Face = 'Terminess Nerd Font Mono';      Font = 'terminus\TerminessNerdFontMono-Regular.ttf';             Size = 18 }
-    @{ Name = 'Monochrome Green'; Shader = 'crt-monochrome-green.hlsl'; Face = 'DepartureMono Nerd Font Mono';  Font = 'departure-mono\DepartureMonoNerdFontMono-Regular.otf';   Size = 16.5 }
-    @{ Name = 'Deep Blue';        Shader = 'crt-deep-blue.hlsl';        Face = 'BigBlueTerm437 Nerd Font Mono'; Font = 'bigblue-terminal\BigBlueTerm437NerdFontMono-Regular.ttf'; Size = 18 }
-    @{ Name = 'Commodore 64';     Shader = 'crt-commodore-64.hlsl';     Face = 'Pet Me 64';                     Font = 'pet-me\PetMe64.ttf';                                     Size = 18 }
-    @{ Name = 'Commodore PET';    Shader = 'crt-commodore-pet.hlsl';    Face = 'Pet Me';                        Font = 'pet-me\PetMe.ttf';                                       Size = 18 }
-    @{ Name = 'Apple ][';         Shader = 'crt-apple-ii.hlsl';         Face = 'Print Char 21';                 Font = 'apple2\PrintChar21.ttf';                                 Size = 18 }
-    @{ Name = 'Atari 400';        Shader = 'crt-atari-400.hlsl';        Face = 'Atari Classic Chunky';          Font = 'atari-400-800\AtariClassic-Regular.ttf';                 Size = 18 }
-    @{ Name = 'IBM VGA 8x16';     Shader = 'crt-ibm-vga-8x16.hlsl';     Face = 'PxPlus IBM VGA 8x16';           Font = 'oldschool-pc-fonts\PxPlus_IBM_VGA_8x16.ttf';            Size = 18 }
-    @{ Name = 'IBM 3278 Reborn';  Shader = 'crt-ibm-3278-reborn.hlsl';  Face = '3270 Nerd Font Mono';           Font = 'ibm-3278\3270NerdFontMono-Regular.ttf';                 Size = 18 }
-    @{ Name = 'Neon Cyan';        Shader = 'crt-neon-cyan.hlsl';        Face = 'IosevkaTerm Nerd Font Mono';    Font = 'iosevka\IosevkaTermNerdFontMono-Regular.ttf';           Size = 18; SeeThrough = $true }
-    @{ Name = 'Ghost Terminal';   Shader = 'crt-ghost-terminal.hlsl';   Face = 'JetBrainsMono Nerd Font Mono';  Font = 'jetbrains-mono\JetBrainsMonoNerdFontMono-Regular.ttf';  Size = 18; SeeThrough = $true }
-    @{ Name = 'Plasma';           Shader = 'crt-plasma.hlsl';           Face = 'FiraCode Nerd Font Mono';       Font = 'fira-code\FiraCodeNerdFontMono-Regular.ttf';            Size = 18 }
-    @{ Name = 'Boring';           Shader = 'crt-boring.hlsl';           Face = 'JetBrainsMono Nerd Font Mono';  Font = 'jetbrains-mono\JetBrainsMonoNerdFontMono-Regular.ttf';  Size = 18 }
-    @{ Name = 'E-Ink';            Shader = 'crt-e-ink.hlsl';            Face = 'Hack Nerd Font Mono';           Font = 'hack\HackNerdFontMono-Regular.ttf';                     Size = 18 }
-)
+function Test-Edited([string]$file) {
+    (Test-Path $file) -and (Get-Content $file -TotalCount 1) -eq $editedMark
+}
+
+# The "settings" line of a profile's file. In a file CRT-terminal Settings wrote, it has the
+# profile's name, font, size and command line.
+function Read-ProfileSettings([string]$file) {
+    foreach ($line in Get-Content $file -TotalCount 12) {
+        if ($line -match '^// settings: (\{.*\})\s*$') { return $Matches[1] | ConvertFrom-Json }
+    }
+}
+
+# cool-retro-term's window opacity (CRT_WINDOW_OPACITY) in a profile's file
+function Get-WindowOpacity([string]$file) {
+    if ((Get-Content $file -Raw) -match '(?m)^#define CRT_WINDOW_OPACITY\s+([0-9.]+)') { [double]$Matches[1] } else { 1.0 }
+}
+
+# cool-retro-term's profiles (src\profiles.csv): the shader with the profile's values (in src),
+# the font, its file (in fonts) and its size in points
+$profiles = @(Import-Csv (Join-Path $src 'profiles.csv') | ForEach-Object {
+    @{ Name = $_.Name; Shader = $_.Shader; Face = $_.Face; Font = $_.Font; Size = [double]$_.Size }
+})
 
 # --- the shaders and the icon ---
 New-Item -ItemType Directory -Force $fragment | Out-Null
-Get-ChildItem $fragment -Filter '*.hlsl' | Remove-Item -Force
-Copy-Item (Join-Path $src '*.hlsl'), (Join-Path $src '*.hlsli'), (Join-Path $src 'crt-terminal.png') $fragment -Force
+Get-ChildItem $fragment -Filter '*-still.hlsl' | Remove-Item -Force
+Copy-Item (Join-Path $src '*.hlsli'), (Join-Path $src 'crt-terminal.png') $fragment -Force
+foreach ($p in $profiles) {
+    $file = Join-Path $fragment $p.Shader
+    if (Test-Edited $file) {
+        # changed with CRT-terminal Settings: its values stay, and so do its font and command line
+        $s = Read-ProfileSettings $file
+        if ($s.face) { $p.Face = $s.face }
+        if ($s.size) { $p.Size = [double]$s.size }
+        if ($s.commandline) { $p.Command = $s.commandline }
+    }
+    else {
+        Copy-Item (Join-Path $src $p.Shader) $file -Force
+    }
+}
+# the profiles made with CRT-terminal Settings
+foreach ($f in Get-ChildItem $fragment -Filter 'crt-custom-*.hlsl' | Sort-Object Name) {
+    if (-not (Test-Edited $f.FullName)) { continue }
+    $s = Read-ProfileSettings $f.FullName
+    if (-not $s.name -or -not $s.face -or -not $s.size) { continue }
+    $p = @{ Name = $s.name; Shader = $f.Name; Face = $s.face; Size = [double]$s.size }
+    if ($s.commandline) { $p.Command = $s.commandline }
+    $profiles += $p
+}
+foreach ($p in $profiles) {
+    # cool-retro-term's window opacity needs the profile's opacity at 0 (see below)
+    $p.SeeThrough = (Get-WindowOpacity (Join-Path $fragment $p.Shader)) -lt 1
+}
 if ($Still) {
     # a still variant of each profile: the same values, with nothing that moves
     foreach ($p in $profiles) {
@@ -69,8 +108,9 @@ $registered = foreach ($key in $fontKeys) {
     }
 }
 $added = 0
-foreach ($p in $profiles) {
-    $file = Join-Path $PSScriptRoot "fonts\$($p.Font)"
+# the fonts of cool-retro-term's profiles, also when a profile now uses another font
+foreach ($row in Import-Csv (Join-Path $src 'profiles.csv')) {
+    $file = Join-Path $PSScriptRoot "fonts\$($row.Font)"
     $leaf = Split-Path $file -Leaf
     if ($registered -contains $leaf) { continue }
     if ($added -eq 0) {
@@ -84,12 +124,12 @@ foreach ($p in $profiles) {
     $target = Join-Path $userFonts $leaf
     Copy-Item $file $target -Force
     $kind = if ($leaf -like '*.otf') { 'OpenType' } else { 'TrueType' }
-    New-ItemProperty $userKey -Name "$($p.Face) ($kind)" -Value $target -PropertyType String -Force | Out-Null
+    New-ItemProperty $userKey -Name "$($row.Face) ($kind)" -Value $target -PropertyType String -Force | Out-Null
     [void][CrtTerminal.Fonts]::AddFontResource($target)
     $ours += $leaf
     $registered += $leaf
     $added++
-    "Installed the font $($p.Face) for this user."
+    "Installed the font $($row.Face) for this user."
 }
 if ($added) {
     $r = [IntPtr]::Zero
@@ -112,11 +152,11 @@ $scheme = [ordered]@{
 }
 
 $json = [ordered]@{
-    '$help' = 'Made by CRT-terminal''s install.ps1; uninstall.ps1 removes it.'
+    '$help' = 'Made by CRT-terminal''s install.ps1 and CRT-terminal Settings; uninstall.ps1 removes it.'
     profiles = @(foreach ($p in $profiles) {
         [ordered]@{
             name = "CRT-terminal ($($p.Name))"
-            commandline = $shell
+            commandline = if ($p.Command) { $p.Command } else { $shell }
             startingDirectory = '%USERPROFILE%'
             icon = 'crt-terminal.png'
             colorScheme = 'CRT-terminal'
@@ -136,7 +176,22 @@ $json = [ordered]@{
 } | ConvertTo-Json -Depth 5
 Set-Content (Join-Path $fragment 'crt-terminal.json') $json -Encoding utf8
 
+# --- CRT-terminal Settings, when it is here (the release zip has it) ---
+$settingsExe = Join-Path $PSScriptRoot 'CRT-terminal-Settings.exe'
+$hasSettings = Test-Path $settingsExe
+if ($hasSettings) {
+    $programs = Join-Path $env:LOCALAPPDATA 'Programs\CRT-terminal'
+    New-Item -ItemType Directory -Force $programs | Out-Null
+    Copy-Item $settingsExe $programs -Force
+    $wsh = New-Object -ComObject WScript.Shell
+    $link = $wsh.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'CRT-terminal Settings.lnk'))
+    $link.TargetPath = Join-Path $programs 'CRT-terminal-Settings.exe'
+    $link.Description = 'Change the look of the CRT-terminal profiles in Windows Terminal'
+    $link.Save()
+}
+
 $mode = if ($Still) { ' (standing still)' } else { '' }
 "Installed CRT-terminal's $($profiles.Count) profiles$mode into $fragment"
 "Start Windows Terminal again and choose one of them in the dropdown, or run for example:"
 "  wt -p `"CRT-terminal (Default Amber)`""
+if ($hasSettings) { "Change how they look with CRT-terminal Settings, in the Start menu." }

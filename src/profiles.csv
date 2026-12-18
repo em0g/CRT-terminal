@@ -1,0 +1,15 @@
+Name,Shader,Face,Font,Size
+Default Amber,crt-default-amber.hlsl,Terminess Nerd Font Mono,terminus\TerminessNerdFontMono-Regular.ttf,18
+Monochrome Green,crt-monochrome-green.hlsl,DepartureMono Nerd Font Mono,departure-mono\DepartureMonoNerdFontMono-Regular.otf,16.5
+Deep Blue,crt-deep-blue.hlsl,BigBlueTerm437 Nerd Font Mono,bigblue-terminal\BigBlueTerm437NerdFontMono-Regular.ttf,18
+Commodore 64,crt-commodore-64.hlsl,Pet Me 64,pet-me\PetMe64.ttf,18
+Commodore PET,crt-commodore-pet.hlsl,Pet Me,pet-me\PetMe.ttf,18
+Apple ][,crt-apple-ii.hlsl,Print Char 21,apple2\PrintChar21.ttf,18
+Atari 400,crt-atari-400.hlsl,Atari Classic Chunky,atari-400-800\AtariClassic-Regular.ttf,18
+IBM VGA 8x16,crt-ibm-vga-8x16.hlsl,PxPlus IBM VGA 8x16,oldschool-pc-fonts\PxPlus_IBM_VGA_8x16.ttf,18
+IBM 3278 Reborn,crt-ibm-3278-reborn.hlsl,3270 Nerd Font Mono,ibm-3278\3270NerdFontMono-Regular.ttf,18
+Neon Cyan,crt-neon-cyan.hlsl,IosevkaTerm Nerd Font Mono,iosevka\IosevkaTermNerdFontMono-Regular.ttf,18
+Ghost Terminal,crt-ghost-terminal.hlsl,JetBrainsMono Nerd Font Mono,jetbrains-mono\JetBrainsMonoNerdFontMono-Regular.ttf,18
+Plasma,crt-plasma.hlsl,FiraCode Nerd Font Mono,fira-code\FiraCodeNerdFontMono-Regular.ttf,18
+Boring,crt-boring.hlsl,JetBrainsMono Nerd Font Mono,jetbrains-mono\JetBrainsMonoNerdFontMono-Regular.ttf,18
+E-Ink,crt-e-ink.hlsl,Hack Nerd Font Mono,hack\HackNerdFontMono-Regular.ttf,18

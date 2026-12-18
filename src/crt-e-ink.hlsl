@@ -3,7 +3,8 @@
 // Copyright (c) 2013-2026 Filippo Scognamiglio, GPL-3.0-or-later.
 //
 // The font: Hack Nerd Font Mono, 18 points (install.ps1 sets it in the profile).
-// Windows Terminal reloads this shader when the file changes, so the values can be tuned live.
+// CRT-terminal Settings changes these values and shows them in Windows Terminal at once.
+// settings: {"burnIn":0.6,"fontWidth":1,"lineSpacing":0.1,"blinkingCursor":false,"fontName":"HACK","fontSource":0}
 
 #define CRT_FONT_COLOR        float3(0.063, 0.063, 0.063)   // #101010
 #define CRT_BACKGROUND_COLOR  float3(0.949, 0.949, 0.925)   // #f2f2ec

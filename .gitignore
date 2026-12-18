@@ -1,2 +1,4 @@
 dist/
 *.swp
+settings/bin/
+settings/obj/

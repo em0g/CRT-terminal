@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>CRT-terminal-Settings</AssemblyName>
+    <RootNamespace>CrtTerminal</RootNamespace>
+    <ApplicationIcon>crt-terminal.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Version>0.3.0</Version>
+    <Product>CRT-terminal Settings</Product>
+    <Description>Changes the look of the CRT-terminal profiles in Windows Terminal</Description>
+    <Copyright>GPL-3.0-or-later. cool-retro-term (c) 2013-2026 Filippo Scognamiglio</Copyright>
+    <!-- WinForms dark mode is still marked experimental -->
+    <NoWarn>$(NoWarn);WFO5001;CA1416</NoWarn>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- cool-retro-term's profiles as CRT-terminal installs them: the list, and each one's values,
+         for "Reset" -->
+    <EmbeddedResource Include="..\src\profiles.csv" LogicalName="profiles.csv" />
+    <EmbeddedResource Include="..\src\crt-*.hlsl" LogicalName="shaders.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="crt-terminal.ico" LogicalName="crt-terminal.ico" />
+  </ItemGroup>
+
+</Project>

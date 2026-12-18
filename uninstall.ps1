@@ -1,8 +1,12 @@
-# Removes what install.ps1 installed: the Windows Terminal fragment folder of CRT-terminal, and the
-# fonts install.ps1 installed for the current user (those noted in installed-fonts.txt there).
+# Removes what install.ps1 installed: the Windows Terminal fragment folder of CRT-terminal, with the
+# profiles changed or made with CRT-terminal Settings, the fonts install.ps1 installed for the
+# current user (those noted in installed-fonts.txt there), and CRT-terminal Settings.
 #
 #   .\uninstall.ps1
 $ErrorActionPreference = 'Stop'
+if (Get-Process -Name 'CRT-terminal-Settings' -ErrorAction SilentlyContinue) {
+    throw 'CRT-terminal Settings is open: close it, and run uninstall.ps1 again.'
+}
 $fragment = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\CRT-terminal'
 $manifest = Join-Path $fragment 'installed-fonts.txt'
 $ours = @(if (Test-Path $manifest) { Get-Content $manifest })
@@ -30,5 +34,15 @@ foreach ($leaf in $ours) {
 if (Test-Path $fragment) {
     Remove-Item $fragment -Recurse -Force
     "Removed $fragment"
+}
+
+# CRT-terminal Settings and its Start menu shortcut
+$link = Join-Path ([Environment]::GetFolderPath('Programs')) 'CRT-terminal Settings.lnk'
+$programs = Join-Path $env:LOCALAPPDATA 'Programs\CRT-terminal'
+foreach ($path in $link, $programs) {
+    if (Test-Path $path) {
+        Remove-Item $path -Recurse -Force
+        "Removed $path"
+    }
 }
 "Windows Terminal drops the CRT-terminal profiles the next time it starts."

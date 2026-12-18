@@ -3,7 +3,8 @@
 // Copyright (c) 2013-2026 Filippo Scognamiglio, GPL-3.0-or-later.
 //
 // The font: Print Char 21, 18 points (install.ps1 sets it in the profile).
-// Windows Terminal reloads this shader when the file changes, so the values can be tuned live.
+// CRT-terminal Settings changes these values and shows them in Windows Terminal at once.
+// settings: {"burnIn":0.3,"fontWidth":1.25,"lineSpacing":0.1,"blinkingCursor":false,"fontName":"APPLE_II_SCALED","fontSource":0}
 
 #define CRT_FONT_COLOR        float3(0.302, 1.000, 0.420)   // #4dff6b
 #define CRT_BACKGROUND_COLOR  float3(0.000, 0.067, 0.000)   // #001100

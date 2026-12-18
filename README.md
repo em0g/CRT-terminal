@@ -18,11 +18,16 @@ HLSL. CRT-terminal is not part of cool-retro-term; please report problems with i
 
 ## Install
 
-In PowerShell, in this folder:
+Download `CRT-terminal-<version>.zip` from the
+[latest release](https://github.com/em0g/CRT-terminal/releases/latest), unpack it, and in
+PowerShell, in that folder:
 
 ```powershell
 .\install.ps1
 ```
+
+(If PowerShell won't run a script from the internet, run `Unblock-File .\install.ps1` first, or
+`powershell -ExecutionPolicy Bypass -File .\install.ps1`.)
 
 Then start Windows Terminal again and choose a profile in the dropdown next to the tabs, or start
 one directly:
@@ -64,12 +69,37 @@ changes (see [Performance](#performance)). `.\install.ps1` without `-Still` brin
   and writes the profiles and the color scheme there as a
   [fragment](https://learn.microsoft.com/windows/terminal/json-fragment-extensions), so your
   `settings.json` is not touched;
-- installs the profiles' fonts for the current user, those that are not installed already.
+- installs the profiles' fonts for the current user, those that are not installed already;
+- copies [CRT-terminal Settings](#settings) to `%LOCALAPPDATA%\Programs\CRT-terminal` and adds it
+  to the Start menu.
 
-`.\uninstall.ps1` removes the fragment and the fonts that `install.ps1` installed.
+A profile changed with CRT-terminal Settings keeps its values when you run `install.ps1` again,
+and the profiles made with it stay. `.\uninstall.ps1` removes all of it: the fragment with the
+profiles, the fonts that `install.ps1` installed, and CRT-terminal Settings.
 
 Tested with Windows Terminal 1.25. The fragment points to the shaders with paths relative to its
 folder, which older versions of Windows Terminal may not understand.
+
+## Settings
+
+**CRT-terminal Settings**, in the Start menu, is cool-retro-term's settings window for the
+profiles in Windows Terminal: the same tabs (General, Terminal, Effects, Advanced) and the same
+sliders. Choose a profile and change it: Windows Terminal shows each change at once, in every tab
+with that profile.
+
+![CRT-terminal Settings](docs/settings.png)
+
+- **Save as new** makes a new Windows Terminal profile with the values shown, **Reset** puts back
+  cool-retro-term's values, and **Remove** takes away a profile made here.
+- **Import** and **Export** read and write cool-retro-term's profile files, so a profile moves
+  between cool-retro-term and Windows Terminal both ways.
+- **Terminal** has the font, from the bundled fonts or those installed in Windows, its size in
+  points, and the colors.
+- **Advanced** has the profile's command line, whether the effects move, and the number of bloom
+  samples.
+
+Font Width, Line Spacing and Burn-In are shown but can't be changed, because Windows Terminal
+can't draw them (see below). They are kept for Export.
 
 ## What is the same as cool-retro-term, and what is not
 
@@ -111,8 +141,9 @@ time. Measured on an AMD Radeon RX 6700 XT at 144 Hz, with a 1536 × 1152 window
 | a profile installed with `-Still`, or one where nothing moves, when nothing changes | 0.2–0.3 % |
 
 The cost grows with the window: at 2560 × 1440 Default Amber used 41 %. For a large window, a slow
-graphics card or a laptop on battery, install with `-Still`, or take fewer bloom samples
-(`CRT_BLOOM_SAMPLES`).
+graphics card or a laptop on battery, install with `-Still`, turn off **Animate the effects** for
+a profile in CRT-terminal Settings, or take fewer bloom samples (**Bloom Quality** there,
+`CRT_BLOOM_SAMPLES` in a profile file).
 
 ## Tuning
 
@@ -137,20 +168,35 @@ The values mean what they mean in cool-retro-term's settings (0 to 1), and come 
 | `CRT_BLOOM_SAMPLES` | 12 | more is smoother and costs more |
 | `CRT_BLOOM_RADIUS` | 10 | how far the glow reaches, in pixels |
 
-The font and its size can be changed in Windows Terminal's settings, as for any profile. For a
-profile with scanlines, set `CRT_VIRTUAL_PIXEL` to match: the font size in pixels (points × 4/3)
-divided by the font's height in its own pixels (8, or 16 for IBM VGA 8x16).
+CRT-terminal Settings sets the font, its size and `CRT_VIRTUAL_PIXEL` together. By hand, for a
+profile with scanlines, `CRT_VIRTUAL_PIXEL` is the font size in pixels (points × 4/3) divided by
+the font's height in its own pixels (8, or 16 for IBM VGA 8x16).
 
 Neon Cyan and Ghost Terminal have the opacity 0 in Windows Terminal's settings. That is right: the
 shader makes them only slightly transparent. Windows Terminal paints its own background at the
 profile's opacity under the shader's picture, so with any other value less shows through.
 
-Windows Terminal reloads a shader when its file changes, so a change in the installed copy in the
-fragment folder shows at once. To change the installed profiles, edit the files in `src` and run
-`install.ps1` again.
+Windows Terminal compiles a profile's shader when it reads its settings, and not again when the
+file changes. CRT-terminal Settings writes a profile's file in the fragment folder and has Windows
+Terminal compile it again at once. By hand, edit the files in `src` and run `install.ps1` again;
+Windows Terminal shows the change the next time it starts. (`install.ps1` keeps the profiles
+changed with CRT-terminal Settings: Reset one there to have it from `src` again.)
 
 `tools\Test-Shader.ps1` compiles the shaders as Windows Terminal does, but stricter (warnings are
 errors), and shows the compiler's messages.
+
+## Building
+
+`install.ps1` also works from a clone of this repository, without CRT-terminal Settings. To build
+the app and the release zip, with the [.NET 10 SDK](https://dotnet.microsoft.com/download):
+
+```powershell
+.\build.ps1
+```
+
+This compiles the shaders, builds CRT-terminal Settings (in `settings`) as one exe that brings
+.NET along, and writes `dist\CRT-terminal.zip`. CRT-terminal Settings is made from the settings
+window of [cool-retro-term for Windows](https://github.com/em0g/cool-retro-term/tree/master/windows).
 
 ## License
 

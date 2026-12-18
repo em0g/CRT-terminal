@@ -3,7 +3,8 @@
 // Copyright (c) 2013-2026 Filippo Scognamiglio, GPL-3.0-or-later.
 //
 // The font: DepartureMono Nerd Font Mono, 16.5 points (install.ps1 sets it in the profile).
-// Windows Terminal reloads this shader when the file changes, so the values can be tuned live.
+// CRT-terminal Settings changes these values and shows them in Windows Terminal at once.
+// settings: {"burnIn":0.3,"fontWidth":1,"lineSpacing":0.1,"blinkingCursor":false,"fontName":"DEPARTURE_MONO_SCALED","fontSource":0}
 
 #define CRT_FONT_COLOR        float3(0.047, 0.800, 0.408)   // #0ccc68
 #define CRT_BACKGROUND_COLOR  float3(0.000, 0.000, 0.000)   // #000000
