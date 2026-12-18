@@ -141,6 +141,10 @@ The font and its size can be changed in Windows Terminal's settings, as for any 
 profile with scanlines, set `CRT_VIRTUAL_PIXEL` to match: the font size in pixels (points × 4/3)
 divided by the font's height in its own pixels (8, or 16 for IBM VGA 8x16).
 
+Neon Cyan and Ghost Terminal have the opacity 0 in Windows Terminal's settings. That is right: the
+shader makes them only slightly transparent. Windows Terminal paints its own background at the
+profile's opacity under the shader's picture, so with any other value less shows through.
+
 Windows Terminal reloads a shader when its file changes, so a change in the installed copy in the
 fragment folder shows at once. To change the installed profiles, edit the files in `src` and run
 `install.ps1` again.
