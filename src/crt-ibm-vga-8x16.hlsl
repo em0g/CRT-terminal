@@ -3,7 +3,8 @@
 // Copyright (c) 2013-2026 Filippo Scognamiglio, GPL-3.0-or-later.
 //
 // The font: PxPlus IBM VGA 8x16, 18 points (install.ps1 sets it in the profile).
-// Windows Terminal reloads this shader when the file changes, so the values can be tuned live.
+// CRT-terminal Settings changes these values and shows them in Windows Terminal at once.
+// settings: {"burnIn":0.1,"fontWidth":1,"lineSpacing":0.1,"blinkingCursor":false,"fontName":"IBM_VGA_8x16","fontSource":0}
 
 #define CRT_FONT_COLOR        float3(0.753, 0.753, 0.753)   // #c0c0c0
 #define CRT_BACKGROUND_COLOR  float3(0.000, 0.000, 0.000)   // #000000
