@@ -87,7 +87,7 @@ cbuffer PixelShaderSettings {
 // The space between the text and the edge of the glass. Windows Terminal puts its own padding
 // outside the shader, so the shader makes the space by drawing the terminal a little smaller: the
 // mouse then lands a little off near the edges, by up to the margin (about 17 logical pixels at
-// 0.3). 0 keeps the mouse exact, but puts the text against the frame.
+// 0.3). 0 puts the text against the frame. CRT_EXACT_MOUSE (below) leaves it out.
 #ifndef CRT_MARGIN
 #define CRT_MARGIN 0.3
 #endif
@@ -120,6 +120,14 @@ cbuffer PixelShaderSettings {
 // stays as it is, nothing flickers), and Windows Terminal draws only when the text changes.
 #ifndef CRT_ANIMATE
 #define CRT_ANIMATE 1
+#endif
+// Windows Terminal finds the text under the mouse on its own flat grid, and a shader can't change
+// that. The curvature, the frame and the margin draw the text closer to the middle, so near the
+// edges the mouse selects text up to a few rows away from the text it points at. 1: the text is
+// drawn where Windows Terminal has it, and the mouse is exact: a flat screen, without the margin
+// and the frame's width (CRT_SCREEN_CURVATURE, CRT_MARGIN and CRT_FRAME_SIZE are left out).
+#ifndef CRT_EXACT_MOUSE
+#define CRT_EXACT_MOUSE 0
 #endif
 
 // ---- helpers, as in cool-retro-term ----
@@ -339,6 +347,12 @@ float4 main(float4 pos : SV_POSITION, float2 tex : TEXCOORD) : SV_TARGET
     float normalizedWindowScale = 1024.0 / (0.5 * viewportSize.x + 0.5 * viewportSize.y);
     float curvature = CRT_SCREEN_CURVATURE * 0.6 * normalizedWindowScale;
     float frameSize = CRT_FRAME_SIZE * 0.05 * normalizedWindowScale;
+#if CRT_EXACT_MOUSE
+    // the text where Windows Terminal has it: nothing moves it from its place
+    gMargin = float2(0.0, 0.0);
+    curvature = 0.0;
+    frameSize = 0.0;
+#endif
     float bloom = CRT_BLOOM * 2.5;
     float bloomScale = 1.0 + max(bloom, 0.0);
 

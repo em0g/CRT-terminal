@@ -93,6 +93,8 @@ with that profile.
   cool-retro-term's values, and **Remove** takes away a profile made here.
 - **Import** and **Export** read and write cool-retro-term's profile files, so a profile moves
   between cool-retro-term and Windows Terminal both ways.
+- **Exact mouse**, under Screen, makes the screen flat so that the mouse selects the text it points
+  at (see below). The curvature, margin and frame size are kept for when it is off again.
 - **Terminal** has the font, from the bundled fonts or those installed in Windows, its size in
   points, and the colors.
 - **Advanced** has the profile's command line, whether the effects move, and the number of bloom
@@ -124,9 +126,14 @@ itself:
 - **No wider fonts and no line spacing.** Commodore PET and Apple ][ draw their font 25 % wider in
   cool-retro-term, and every profile puts a tenth of a line between the lines; Windows Terminal
   draws the fonts as they are.
-- **The mouse does not follow the curve.** Windows Terminal maps clicks to the flat grid, so near
-  the edges a click lands a little off from where the curved text appears; in the middle it is
-  exact. The margin around the text adds to this near the edges.
+- **The mouse does not follow the curve.** Windows Terminal finds the text under the mouse on its
+  flat grid, and a shader can't change that. The curvature, the frame and the margin draw the text
+  closer to the middle, so near the top and the bottom the mouse selects text one to three rows
+  away from the text it points at (Commodore PET the most); in the middle it is exact. For an exact
+  mouse, turn on **Exact mouse** for the profile in CRT-terminal Settings: the screen is then flat,
+  without the margin and the frame's width. Or select with the keyboard, which is always right:
+  Ctrl+Shift+M starts Windows Terminal's mark mode, Shift and the arrow keys select, and Enter
+  copies.
 
 ## Performance
 
@@ -164,6 +171,7 @@ The values mean what they mean in cool-retro-term's settings (0 to 1), and come 
 | Setting | Default | |
 |---|---|---|
 | `CRT_ANIMATE` | 1 | 0 makes a still screen |
+| `CRT_EXACT_MOUSE` | 0 | 1 makes a flat screen, without the margin and the frame's width, so that the mouse selects the text it points at |
 | `CRT_VIRTUAL_PIXEL` | 2 | the size of a pixel of the emulated screen in logical pixels, for the scanlines and the glowing line: for a pixel font, the size of one of its pixels |
 | `CRT_BLOOM_SAMPLES` | 12 | more is smoother and costs more |
 | `CRT_BLOOM_RADIUS` | 10 | how far the glow reaches, in pixels |

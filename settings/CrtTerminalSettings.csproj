@@ -13,7 +13,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Product>CRT-terminal Settings</Product>
     <Description>Changes the look of the CRT-terminal profiles in Windows Terminal</Description>
     <Copyright>GPL-3.0-or-later. cool-retro-term (c) 2013-2026 Filippo Scognamiglio</Copyright>
