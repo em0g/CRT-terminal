@@ -32,6 +32,7 @@ namespace CrtTerminal
         public Profile Look = new Profile();
         public bool Animate = true;
         public int BloomSamples = 12;
+        public bool ExactMouse;      // a flat screen, with the text where Windows Terminal has it
         public JsonObject Node;      // its entry in crt-terminal.json
 
         public FontEntry Font => Fonts.For(Look, Face);
@@ -168,6 +169,7 @@ namespace CrtTerminal
             p.Look = new Profile();
             p.Animate = true;
             p.BloomSamples = 12;
+            p.ExactMouse = false;
             p.Commandline = null;
             ShaderFile.Read(text, p);
             p.Edited = false;
@@ -193,6 +195,7 @@ namespace CrtTerminal
                 Look = look.Clone(),
                 Animate = like?.Animate ?? true,
                 BloomSamples = like?.BloomSamples ?? 12,
+                ExactMouse = like?.ExactMouse ?? false,
                 Node = template.Node.DeepClone().AsObject(),
             };
             p.Node.Remove("guid");
@@ -366,6 +369,7 @@ namespace CrtTerminal
                 if (number.Define != null) number.Set(p.Look, v);
                 else if (name == "CRT_ANIMATE") p.Animate = v != 0;
                 else if (name == "CRT_BLOOM_SAMPLES") p.BloomSamples = (int)v;
+                else if (name == "CRT_EXACT_MOUSE") p.ExactMouse = v != 0;
             }
         }
 
@@ -408,6 +412,7 @@ namespace CrtTerminal
             sb.Append(Define("CRT_VIRTUAL_PIXEL", Num(Fonts.VirtualPixel(font, p.Size))));
             if (!p.Animate) sb.Append(Define("CRT_ANIMATE", "0"));
             if (p.BloomSamples != 12) sb.Append(Define("CRT_BLOOM_SAMPLES", p.BloomSamples.ToString(CultureInfo.InvariantCulture)));
+            if (p.ExactMouse) sb.Append(Define("CRT_EXACT_MOUSE", "1"));
             sb.Append("\n#include \"crt-core.hlsli\"\n");
             return sb.ToString();
         }

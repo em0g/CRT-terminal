@@ -133,6 +133,8 @@ namespace CrtTerminal
         // General
         ListBox profiles;
         Button resetButton, removeButton;
+        CheckBox exactMouse;
+        SliderRow margin, frameSize, curvature;   // what Exact mouse leaves out
         // Terminal
         RadioButton bundled, system;
         ComboBox rendering, fontName;
@@ -165,6 +167,8 @@ namespace CrtTerminal
             tabs.TabPages.Add(EffectsTab());
             tabs.TabPages.Add(AdvancedTab());
             Controls.Add(tabs);
+            // after the sliders' own refreshers, which enable their bars
+            refreshers.Add(ShowExactMouse);
 
             var bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 3, Padding = new Padding(0, 6, 0, 0) };
             bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -273,6 +277,7 @@ namespace CrtTerminal
                 p.Commandline = changed.Commandline;
                 p.Animate = changed.Animate;
                 p.BloomSamples = changed.BloomSamples;
+                p.ExactMouse = changed.ExactMouse;
                 if (p == current) RefreshAll();
             }
             try
@@ -406,12 +411,38 @@ namespace CrtTerminal
             var screen = SliderGrid();
             LookSlider(screen, "Brightness", p => p.Brightness, (p, v) => p.Brightness = v);
             LookSlider(screen, "Contrast", p => p.Contrast, (p, v) => p.Contrast = v);
-            LookSlider(screen, "Margin", p => p.Margin, (p, v) => p.Margin = v);
+            margin = LookSlider(screen, "Margin", p => p.Margin, (p, v) => p.Margin = v);
             LookSlider(screen, "Radius", p => p.ScreenRadius, (p, v) => p.ScreenRadius = v);
-            LookSlider(screen, "Frame size", p => p.FrameSize, (p, v) => p.FrameSize = v);
+            frameSize = LookSlider(screen, "Frame size", p => p.FrameSize, (p, v) => p.FrameSize = v);
             LookSlider(screen, "Opacity", p => p.WindowOpacity, (p, v) => p.WindowOpacity = v);
 
+            // not in cool-retro-term: there the mouse follows the curve
+            exactMouse = new CheckBox { Text = "Exact mouse (a flat screen)", AutoSize = true, Margin = new Padding(3, 10, 3, 3) };
+            exactMouse.CheckedChanged += (s, e) =>
+            {
+                if (loading) return;
+                Change(p => p.ExactMouse = exactMouse.Checked);
+                ShowExactMouse();
+            };
+            tips.SetToolTip(exactMouse,
+                "Windows Terminal finds the text under the mouse as if the screen were flat. With a curved screen, a margin\n" +
+                "or a frame, the mouse selects text up to a few rows away from where it points, near the edges.\n" +
+                "On: the text is where Windows Terminal has it, so the mouse is exact. The screen is flat, without the\n" +
+                "margin and the frame's width; their values are kept for when it is off again.");
+            screen.Controls.Add(exactMouse);
+            screen.SetColumnSpan(exactMouse, 3);
+            refreshers.Add(() => exactMouse.Checked = current.ExactMouse);
+
             return Page("General", Group("Profile", t), Group("Screen", screen));
+        }
+
+        /// <summary>Exact mouse leaves out the curvature, the margin and the frame size: their sliders rest.</summary>
+        void ShowExactMouse()
+        {
+            bool used = !current.ExactMouse;
+            margin.Enabled = used;
+            frameSize.Enabled = used;
+            curvature.Enabled = used;
         }
 
         void FillProfiles()
@@ -661,7 +692,7 @@ namespace CrtTerminal
             LookSlider(t, "Static Noise", p => p.StaticNoise, (p, v) => p.StaticNoise = v, checkable: true);
             LookSlider(t, "Jitter", p => p.Jitter, (p, v) => p.Jitter = v, checkable: true);
             LookSlider(t, "Glow Line", p => p.GlowingLine, (p, v) => p.GlowingLine = v, checkable: true);
-            LookSlider(t, "Screen Curvature", p => p.ScreenCurvature, (p, v) => p.ScreenCurvature = v, checkable: true);
+            curvature = LookSlider(t, "Screen Curvature", p => p.ScreenCurvature, (p, v) => p.ScreenCurvature = v, checkable: true);
             LookSlider(t, "Ambient Light", p => p.AmbientLight, (p, v) => p.AmbientLight = v, checkable: true);
             LookSlider(t, "Flickering", p => p.Flickering, (p, v) => p.Flickering = v, checkable: true);
             LookSlider(t, "Horizontal Sync", p => p.HorizontalSync, (p, v) => p.HorizontalSync = v, checkable: true);
